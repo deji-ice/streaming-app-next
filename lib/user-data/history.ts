@@ -71,6 +71,13 @@ const HISTORY_COLUMNS =
 /** Rows fetched for display. Legacy data can hold one row per episode. */
 export const ACCOUNT_HISTORY_LIMIT = 200;
 
+/**
+ * Titles kept per account. The database trims to this on every insert (migration
+ * 003_watch_history_cap.sql); keep the two in step. The browser keeps its own, larger
+ * HISTORY_MAX_ENTRIES per device.
+ */
+export const ACCOUNT_HISTORY_MAX = 20;
+
 const EMPTY: WatchHistoryItem[] = [];
 const selectEntries = (state: LocalHistoryState) => state.entries;
 const time = (iso: string) => {
@@ -262,10 +269,17 @@ export async function syncLocalHistoryToAccount(
     latest.set(key, Math.max(latest.get(key) ?? 0, time(row.watched_at)));
   }
 
+  // Once the account holds ACCOUNT_HISTORY_MAX titles, the database drops the oldest on every
+  // insert. A title that is not in the account and is older than the newest ACCOUNT_HISTORY_MAX
+  // would be written and trimmed again every session, so it is left out.
+  const newestFirst = [...latest.values()].sort((a, b) => b - a);
+  const floor = newestFirst.length >= ACCOUNT_HISTORY_MAX ? newestFirst[ACCOUNT_HISTORY_MAX - 1] : -Infinity;
+
   // 1s tolerance: plays logged while signed in were written to both sides.
   const pending = local.filter((entry) => {
     const accountTime = latest.get(mediaKey(entry.mediaType, entry.tmdbId));
-    return accountTime === undefined || time(entry.watchedAt) > accountTime + 1000;
+    if (accountTime === undefined) return time(entry.watchedAt) > floor;
+    return time(entry.watchedAt) > accountTime + 1000;
   });
   if (pending.length === 0) return 0;
 
