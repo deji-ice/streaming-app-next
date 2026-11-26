@@ -30,6 +30,13 @@ export interface DetailMetadataInput {
  * Metadata for a movie or series page: "{Title} ({year})" (the layout
  * template appends the brand), the overview as description, the canonical
  * slug URL and an Open Graph image from TMDB (w780 backdrop, else w500 poster).
+ *
+ * Title pages are kept out of search engines (noindex). These are the pages with the player,
+ * and anti-piracy firms find them by searching Google for the title, then send copyright
+ * notices (see lib/takedowns.ts). "follow" stays on so the links on the page still work. Do
+ * not also block them in robots.txt: a crawler that cannot open the page never sees the noindex.
+ * To list titles in search again, remove the robots line below and bring the titles back into
+ * app/sitemap.ts.
  */
 export function buildDetailMetadata(input: DetailMetadataInput): Metadata {
   const { kind, title, year, overview, canonicalPath, backdropPath, posterPath } = input;
@@ -43,6 +50,7 @@ export function buildDetailMetadata(input: DetailMetadataInput): Metadata {
     title: pageTitle,
     description,
     alternates: { canonical: canonicalPath },
+    robots: { index: false, follow: true },
     openGraph: {
       type: kind === "movie" ? "video.movie" : "video.tv_show",
       title: pageTitle,
