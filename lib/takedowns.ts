@@ -11,8 +11,15 @@
 const TAKEN_DOWN = {
   movie: new Set<number>([
     791523, // Wildwood. Cloudflare abuse report 58a3146bd7f3ae81, received 2026-11-20.
+    1553969,
+     1361982,
+     1381273,
+     1484085,
+     1422041,
   ]),
-  tv: new Set<number>([]),
+  tv: new Set<number>([
+    292742, // S.W.A.T.: Exiles. Cloudflare abuse report 58a3146bd7f3ae81, received 2026-11-20.
+  ]),
 };
 
 /** "series" and "tv" are the same list; anything else (people, companies) is never taken down. */
