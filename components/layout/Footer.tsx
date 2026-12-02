@@ -42,7 +42,7 @@ function LinkColumn({
       <ul className="mt-2">
         {links.map((item) => (
           <li key={item.href}>
-            <Link href={item.href} className={`${linkClass} gap-1.5`}>
+            <Link href={item.href} prefetch={false} className={`${linkClass} gap-1.5`}>
               {item.icon}
               {item.label}
             </Link>

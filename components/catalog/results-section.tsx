@@ -63,6 +63,7 @@ export async function ResultsSection({
           action={
             <Link
               href={catalogHref(basePath, { ...query, page: totalPages > 1 ? totalPages : undefined })}
+              prefetch={false}
               className={buttonVariants({ variant: "secondary" })}
             >
               {totalPages > 1 ? "Go to the last page" : "Go to the first page"}
@@ -81,6 +82,7 @@ export async function ResultsSection({
           canClearFilters ? (
             <Link
               href={catalogHref(basePath, { ...query, genres: undefined })}
+              prefetch={false}
               className={buttonVariants({ variant: "secondary" })}
             >
               Clear filters

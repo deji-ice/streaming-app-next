@@ -25,6 +25,7 @@ export default function VideoPlayer({
   title,
   episode,
   seasonLength,
+  onNavigateEpisode,
 }: VideoPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [streamUrl, setStreamUrl] = useState("");
@@ -117,6 +118,10 @@ export default function VideoPlayer({
         direction === "next"
           ? episode.number + 1
           : Math.max(1, episode.number - 1);
+      if (onNavigateEpisode) {
+        onNavigateEpisode(newEpisode);
+        return;
+      }
       const params = new URLSearchParams(searchParams);
       params.set("episode", newEpisode.toString());
       router.push(`${pathname}?${params.toString()}`);

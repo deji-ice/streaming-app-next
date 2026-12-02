@@ -101,6 +101,7 @@ const TabLink = memo(function TabLink({
   return (
     <Link
       href={href}
+      prefetch={false}
       aria-current={active ? "page" : undefined}
       className={`${ITEM_CLASS} ${active ? "text-foreground" : "text-subtle-foreground"}`}
     >

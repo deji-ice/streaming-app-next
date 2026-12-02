@@ -17,7 +17,8 @@ export interface VideoPlayerProps {
     season: number;
     number: number;
   };
-  seasonLength?: number
+  seasonLength?: number;
+  onNavigateEpisode?: (episodeNumber: number) => void;
 }
 
 export interface BaseMediaItem {

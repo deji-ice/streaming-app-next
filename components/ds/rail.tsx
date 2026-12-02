@@ -184,6 +184,7 @@ export function Rail({
           {href ? (
             <Link
               href={href}
+              prefetch={false}
               aria-labelledby={`${linkTextId} ${id}`}
               className={cn(
                 "inline-flex min-h-11 items-center gap-1 rounded-full px-1 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-out hover:text-primary md:min-h-10",

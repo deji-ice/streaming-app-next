@@ -139,6 +139,7 @@ const Wordmark = memo(function Wordmark() {
   return (
     <Link
       href="/"
+      prefetch={false}
       aria-label="StreamScapeX home"
       className={`inline-flex h-11 shrink-0 items-center rounded-full font-display text-xl font-extrabold leading-none tracking-[-0.01em] text-foreground [font-stretch:80%] ${FOCUS_RING}`}
     >
@@ -159,6 +160,7 @@ const DesktopNavLinks = memo(function DesktopNavLinks() {
             <li key={href}>
               <Link
                 href={href}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={`relative inline-flex h-10 items-center rounded-full px-3 text-sm font-medium ${FOCUS_RING} ${
                   active

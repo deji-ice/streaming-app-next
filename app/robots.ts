@@ -32,14 +32,30 @@ const BLOCKED_CRAWLERS = [
   "BLEXBot",
   "PetalBot",
   "Barkrowler",
+  "ExaSearchBot",
+  "Reflectionbot",
+  "ElevenlabsCrawler",
 ];
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: BLOCKED_CRAWLERS, disallow: "/" },
-      // Genre-filtered catalog URLs: their canonical is the unfiltered page, so crawling them adds nothing.
-      { userAgent: "*", allow: "/", disallow: ["/api/", "/auth/", "/*?*genres="] },
+      // Genre-filtered, season/episode, and high-cardinality entity/person pages: kept out to avoid crawler SSR traps.
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: [
+          "/api/",
+          "/auth/",
+          "/*?*genres=",
+          "/*?*season=",
+          "/*?*episode=",
+          "/person/",
+          "/company/",
+          "/network/",
+        ],
+      },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
   };

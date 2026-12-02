@@ -5,48 +5,49 @@ import { Suspense } from "react";
 import { FavoriteToggle, ShareButton, WatchlistToggle, type SaveTarget } from "@/components/details/actions";
 import { CastRail } from "@/components/details/cast-rail";
 import { countryNames, languageName, plural } from "@/components/details/detail-format";
-import { EpisodesRail } from "@/components/details/episodes";
 import { factRow, FactsList, PeopleList } from "@/components/details/facts-list";
 import { FunFacts } from "@/components/details/fun-facts";
-import { blockGap, pageWrapper } from "@/components/details/layout-classes";
+import { blockGap, pageWrapper, playerHeight } from "@/components/details/layout-classes";
 import { LogoChipList } from "@/components/details/logo-chip-list";
 import { MetaLink, RatingPill } from "@/components/details/meta-items";
 import { buildDetailMetadata } from "@/components/details/metadata";
 import { OverviewSection } from "@/components/details/overview-section";
 import { PlayerBand } from "@/components/details/player-band";
 import { RecommendationsRail } from "@/components/details/recommendations-rail";
+import { SeriesPlaybackSection } from "@/components/details/series-playback-section";
 import {
   defaultSeasonNumber,
   listedSeasons,
   nextEpisodeLabel,
-  parseCountParam,
   runLabel,
   todayIso,
-  toQueryString,
 } from "@/components/details/series-utils";
-import { FunFactsSkeleton } from "@/components/details/skeletons";
+import { EpisodesRailSkeleton, FunFactsSkeleton } from "@/components/details/skeletons";
 import { hasWatchOptions, StreamingOn } from "@/components/details/streaming-on";
 import { TitleHeader } from "@/components/details/title-header";
 import { UnavailablePlayer } from "@/components/details/unavailable-player";
 import { MetaRow } from "@/components/ds/meta-row";
 import { Rating } from "@/components/ds/rating";
 import { TrailerButton, VideoRail } from "@/components/ds/trailer";
-import VideoPlayer from "@/components/media/VideoPlayer";
 import { SponsorBanner } from "@/components/sponsor/sponsor-banner";
 import { formatDate, formatRuntime } from "@/lib/format";
-import { RecordView } from "@/lib/history/record-view";
 import { companyHref, mediaHref, networkHref, parseIdFromSlug } from "@/lib/slug";
 import { isTakenDown } from "@/lib/takedowns";
 import { getTv, isTmdbNotFound, type TvDTO } from "@/lib/tmdb";
 import { selectWatchProviders } from "@/lib/tmdb/providers";
 import { cn } from "@/lib/utils";
 
-// This page reads ?season= and ?episode=, so it renders per request. The TMDB data behind
-// it (series, season) is cached by the loaders in lib/tmdb.
+// Series details change slowly: regenerate at most every 6 hours. Season and
+// episode selection happen client-side via /api/season so crawlers cannot
+// trigger fresh SSR renders with ?season=&episode= query permutations.
+export const revalidate = 21600;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 /**
@@ -65,7 +66,7 @@ async function loadTv(slug: string): Promise<TvDTO> {
   }
 }
 
-export async function generateMetadata({ params }: Pick<PageProps, "params">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const tv = await loadTv(slug);
   return buildDetailMetadata({
@@ -79,30 +80,20 @@ export async function generateMetadata({ params }: Pick<PageProps, "params">): P
   });
 }
 
-export default async function SeriesPage({ params, searchParams }: PageProps) {
+export default async function SeriesPage({ params }: PageProps) {
   const { slug } = await params;
-  const query = await searchParams;
   const tv = await loadTv(slug);
 
-  // One URL per series: send legacy and mistyped slugs to the normalized one, keeping the query.
+  // One URL per series: send legacy and mistyped slugs to the normalized one.
   const basePath = mediaHref("tv", tv.id, tv.title);
-  if (`/series/${slug}` !== basePath) permanentRedirect(`${basePath}${toQueryString(query)}`);
+  if (`/series/${slug}` !== basePath) permanentRedirect(basePath);
 
-  // Season and episode come from the URL. Without a valid ?season= the latest aired season is
-  // shown; the episode defaults to 1.
   const seasons = listedSeasons(tv.seasons);
-  const requestedSeason = parseCountParam(query.season, { allowZero: true });
-  const requestedEpisode = parseCountParam(query.episode);
-  const currentSeason =
-    requestedSeason !== null && seasons.some((season) => season.seasonNumber === requestedSeason)
-      ? requestedSeason
-      : defaultSeasonNumber(tv, todayIso());
-  const currentEpisode = requestedEpisode ?? 1;
-  // Only a position the URL names is history; otherwise the stored episode is kept.
-  const positionFromUrl = requestedSeason !== null || requestedEpisode !== null;
-  const seasonLength = seasons.find((season) => season.seasonNumber === currentSeason)?.episodeCount;
+  const defaultSeason = defaultSeasonNumber(tv, todayIso());
 
   const providers = selectWatchProviders(tv.watchProviders, "US");
+  const watchOptionsAvailable = hasWatchOptions(providers);
+  const takenDown = isTakenDown("tv", tv.id);
   const saveTarget: SaveTarget = {
     tmdbId: tv.id,
     mediaType: "tv",
@@ -119,34 +110,36 @@ export default async function SeriesPage({ params, searchParams }: PageProps) {
 
   return (
     <>
-      <PlayerBand>
-        {isTakenDown("tv", tv.id) ? (
-          <UnavailablePlayer
-            backdropPath={tv.backdropPath ?? tv.posterPath}
-            hasWatchOptions={hasWatchOptions(providers)}
-          />
-        ) : (
-          <VideoPlayer
-            // key={`${currentSeason}-${currentEpisode}`}
-            tmdbId={tv.id}
-            type="series"
-            posterPath={tv.backdropPath ?? tv.posterPath ?? ""}
-            title={tv.title}
-            episode={{ season: currentSeason, number: currentEpisode }}
-            seasonLength={seasonLength || undefined}
-          />
-        )}
-      </PlayerBand>
-
-      {/* Episodes sit directly under the player: picking an episode is the main action here. */}
-      <EpisodesRail
-        tvId={tv.id}
-        basePath={basePath}
-        ended={tv.ended}
-        seasons={seasons}
-        currentSeason={currentSeason}
-        currentEpisode={currentEpisode}
-      />
+      <Suspense
+        fallback={
+          <>
+            <PlayerBand>
+              {takenDown ? (
+                <UnavailablePlayer
+                  backdropPath={tv.backdropPath ?? tv.posterPath}
+                  hasWatchOptions={watchOptionsAvailable}
+                />
+              ) : (
+                <div className={cn("w-full bg-muted", playerHeight)} />
+              )}
+            </PlayerBand>
+            <EpisodesRailSkeleton withPills={seasons.length > 1} announce={false} />
+          </>
+        }
+      >
+        <SeriesPlaybackSection
+          tvId={tv.id}
+          title={tv.title}
+          posterPath={tv.posterPath}
+          backdropPath={tv.backdropPath}
+          basePath={basePath}
+          ended={tv.ended}
+          takenDown={takenDown}
+          hasWatchOptions={watchOptionsAvailable}
+          seasons={seasons}
+          defaultSeason={defaultSeason}
+        />
+      </Suspense>
 
       <div className={cn(pageWrapper, "flex flex-col pt-2 md:pt-4", blockGap)}>
         <TitleHeader
@@ -188,7 +181,7 @@ export default async function SeriesPage({ params, searchParams }: PageProps) {
             </Suspense>
           }
           credits={
-            hasWatchOptions(providers) || tv.networks.length > 0 || tv.productionCompanies.length > 0 ? (
+            watchOptionsAvailable || tv.networks.length > 0 || tv.productionCompanies.length > 0 ? (
               <>
                 <StreamingOn providers={providers} regionLabel="In the United States" />
                 <LogoChipList
@@ -249,16 +242,6 @@ export default async function SeriesPage({ params, searchParams }: PageProps) {
         <VideoRail videos={tv.videos} title={tv.title} />
         <RecommendationsRail items={tv.recommendations} />
       </div>
-
-      <RecordView
-        tmdbId={tv.id}
-        mediaType="tv"
-        title={tv.title}
-        posterPath={tv.posterPath}
-        backdropPath={tv.backdropPath}
-        season={positionFromUrl ? currentSeason : undefined}
-        episode={positionFromUrl ? currentEpisode : undefined}
-      />
     </>
   );
 }
