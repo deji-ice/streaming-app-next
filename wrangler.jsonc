@@ -2,6 +2,13 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
   "name": "stream",
+  // Production runs only on the custom domain so traffic cannot bypass the zone's WAF and
+  // rate limits via stream.scapex.workers.dev. Preview URLs stay on for testing deploys.
+  "workers_dev": false,
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "streamscapex.app", "custom_domain": true }
+  ],
   // Set this to today's date
   "compatibility_date": "2026-03-06",
   "compatibility_flags": [

@@ -32,6 +32,7 @@ const BLOCKED_CRAWLERS = [
   "BLEXBot",
   "PetalBot",
   "Barkrowler",
+  "Epochal-Search",
 ];
 
 export default function robots(): MetadataRoute.Robots {
