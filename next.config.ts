@@ -15,6 +15,9 @@ import type { NextConfig } from "next";
  */
 const SITE_ORIGIN = "https://streamscapex.app";
 
+/** Keep in sync with SEO_ENABLED in lib/site.ts and the Cloudflare X-Robots-Tag transform rule. */
+const SEO_ENABLED = false;
+
 const nextConfig: NextConfig = {
   async redirects() {
     // Each host gets two rules, the root first. OpenNext (the Cloudflare adapter) fills in
@@ -58,6 +61,9 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
+          ...(!SEO_ENABLED
+            ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }]
+            : []),
           {
             key: 'Content-Security-Policy',
             value: [

@@ -7,7 +7,7 @@ import Footer from "@/components/layout/Footer";
 import TabBar from "@/components/layout/TabBar";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import { DonatePrompt } from "@/components/donate/donate-prompt";
-import { SITE_ORIGIN, SITE_URL } from "@/lib/site";
+import { SEO_ENABLED, SITE_ORIGIN, SITE_URL } from "@/lib/site";
 import { Providers } from "./providers";
 import { UserInitializer } from "./user-initializer";
 import "./globals.css";
@@ -65,16 +65,27 @@ export const metadata: Metadata = {
     telephone: false,
     address: false,
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  robots: SEO_ENABLED
+    ? {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+        },
+      }
+    : {
+        index: false,
+        follow: false,
+        nocache: true,
+        googleBot: {
+          index: false,
+          follow: false,
+          noimageindex: true,
+        },
+      },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -217,12 +228,14 @@ export default function RootLayout({
         {process.env.NEXT_PUBLIC_GA_ID && (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
         )}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c"),
-          }}
-        />
+        {SEO_ENABLED && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c"),
+            }}
+          />
+        )}
       </body>
     </html>
   );

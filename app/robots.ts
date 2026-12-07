@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, SEO_ENABLED } from "@/lib/site";
 
 /**
  * Every unique /person and /movie page a crawler opens is a full server render that
@@ -36,12 +36,14 @@ const BLOCKED_CRAWLERS = [
 ];
 
 export default function robots(): MetadataRoute.Robots {
+  // Even when SEO_ENABLED is false, keep Googlebot/Bingbot allowed to crawl so they can
+  // read the X-Robots-Tag / meta noindex directives and drop existing URLs from search.
   return {
     rules: [
       { userAgent: BLOCKED_CRAWLERS, disallow: "/" },
       // Genre-filtered catalog URLs: their canonical is the unfiltered page, so crawling them adds nothing.
       { userAgent: "*", allow: "/", disallow: ["/api/", "/auth/", "/*?*genres="] },
     ],
-    sitemap: absoluteUrl("/sitemap.xml"),
+    ...(SEO_ENABLED ? { sitemap: absoluteUrl("/sitemap.xml") } : {}),
   };
 }

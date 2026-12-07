@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { hasDonations } from "@/lib/donate";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, SEO_ENABLED } from "@/lib/site";
 import { providerHref } from "@/lib/slug";
 import { CURATED_PROVIDERS } from "@/lib/tmdb/providers";
 
@@ -19,6 +19,8 @@ import { CURATED_PROVIDERS } from "@/lib/tmdb/providers";
  * nothing to index.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
+  if (!SEO_ENABLED) return [];
+
   return [
     { url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 },
     { url: absoluteUrl("/movie"), changeFrequency: "daily", priority: 0.8 },

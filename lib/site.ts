@@ -11,6 +11,13 @@ export const SITE_ORIGIN = "https://streamscapex.app";
 
 export const SITE_URL = new URL(SITE_ORIGIN);
 
+/**
+ * Master switch for search-engine indexing. While false, every page emits noindex/nofollow,
+ * JSON-LD is omitted, the sitemap is empty, and next.config.ts sends X-Robots-Tag. Keep in
+ * sync with SEO_ENABLED in next.config.ts and the Cloudflare X-Robots-Tag transform rule.
+ */
+export const SEO_ENABLED = false;
+
 /** Absolute URL for a site path ("/movie/..." -> "https://streamscapex.app/movie/..."). */
 export function absoluteUrl(path: string): string {
   return new URL(path, SITE_ORIGIN).toString();
